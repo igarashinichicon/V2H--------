@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="./css/prefecture.css" rel="stylesheet">
+    <style>
+        :root {
+            /* 地方別カラー設定（画像に基づいた配色） */
+            --color-hokkaido: #a55a91;
+            --color-tohoku: #7277b5;
+            --color-kanto: #66ccdd;
+            --color-chubu: #4db591;
+            --color-hokuriku: #82b1dd;
+            --color-kansai: #b5cc27;
+            --color-chugoku: #e59f5c;
+            --color-shikoku: #d8c42d;
+            --color-kyushu: #d6547a;
+            --border-color: #ffffff;
+        }
+
+        body {
+            font-family: "Hiragino Sans", "Meiryo", sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #fff;
+            padding: 20px;
+        }
+
+        /* マップ全体のコンテナ */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr); /* 12列 */
+            grid-auto-rows: minmax(45px, auto);
+            gap: 2px;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        /* ラジオボタン隠し */
+        .pref-item input {
+            display: none;
+        }
+
+        /* タイルの基本スタイル */
+        .pref-item label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 45px;
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            text-align: center;
+            user-select: none;
+        }
+
+        .pref-item label:hover {
+            opacity: 0.8;
+        }
+
+        /* 選択時の挙動 */
+        .pref-item input:checked + label {
+            transform: scale(0.92);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
+            filter: brightness(0.8);
+        }
+
+        /* 地方別色分け */
+        .hokkaido label { background-color: var(--color-hokkaido); }
+        .tohoku label { background-color: var(--color-tohoku); }
+        .kanto label { background-color: var(--color-kanto); }
+        .chubu label { background-color: var(--color-chubu); }
+        .hokuriku label { background-color: var(--color-hokuriku); }
+        .kansai label { background-color: var(--color-kansai); }
+        .chugoku label { background-color: var(--color-chugoku); }
+        .shikoku label { background-color: var(--color-shikoku); }
+        .kyushu label { background-color: var(--color-kyushu); }
+
+        /* --- 画像に基づくグリッド配置の定義 --- */
+        .p-hokkaido { grid-column: 11;grid-row: 0;grid-area: 1 / 11 / 3 / 13;} /* 北海道は2x2サイズ */
+
+                      /* 東北 */
+        .p-aomori { grid-column: 11 / 13; grid-row: 3; }
+        .p-akita { grid-column: 11; grid-row: 4; }
+        .p-iwate { grid-column: 12; grid-row: 4; }
+        .p-yamagata { grid-column: 11; grid-row: 5; }
+        .p-miyagi { grid-column: 12; grid-row: 5; }
+        .p-fukushima { grid-column: 11 / 13; grid-row: 6; }
+
+        /* 北陸・中部 */
+        .p-niigata { grid-column: 10; grid-row: 5; }
+        .p-toyama { grid-column: 9; grid-row: 5; }
+        .p-ishikawa { grid-column: 8; grid-row: 5; }
+        .p-fukui { grid-column: 8; grid-row: 6; }
+        .p-nagano { grid-column: 10; grid-row: 6 / 8; }
+        .p-gifu { grid-column: 9; grid-row: 6 / 8; }
+        .p-yamanashi { grid-column: 10; grid-row: 8; }
+        .p-shizuoka { grid-column: 10; grid-row: 9; }
+        .p-aichi { grid-column: 9; grid-row: 8; }
+
+        /* 関東 */
+        .p-gunma { grid-column: 11; grid-row: 7; }
+        .p-tochigi { grid-column: 12; grid-row: 7; }
+        .p-saitama { grid-column: 11; grid-row: 8; }
+        .p-ibaraki { grid-column: 12; grid-row: 8; }
+        .p-tokyo { grid-column: 11; grid-row: 9; }
+        .p-chiba { grid-column: 12; grid-row: 9 / 11; }
+        .p-kanagawa { grid-column: 11; grid-row: 10; }
+
+        /* 関西 */
+        .p-shiga { grid-column: 8; grid-row: 7; }
+        .p-kyoto { grid-column: 7; grid-row: 7; }
+        .p-hyogo { grid-column: 6; grid-row: 7; }
+        .p-mie { grid-column: 8; grid-row: 8; }
+        .p-nara { grid-column: 7; grid-row: 8; }
+        .p-osaka { grid-column: 6; grid-row: 8; }
+        .p-wakayama { grid-column: 6 / 8; grid-row: 9; }
+
+        /* 中国・四国 */
+        .p-tottori { grid-column: 5; grid-row: 7; }
+        .p-shimane { grid-column: 4; grid-row: 7; }
+        .p-okayama { grid-column: 5; grid-row: 8; }
+        .p-hiroshima { grid-column: 4; grid-row: 8; }
+        .p-yamaguchi { grid-column: 3; grid-row: 7 / 9; }
+        .p-kagawa { grid-column: 5; grid-row: 10; }
+        .p-ehime { grid-column: 4; grid-row: 10; }
+        .p-tokushima { grid-column: 5; grid-row: 11; }
+        .p-kochi { grid-column: 4; grid-row: 11; }
+
+        /* 九州・沖縄 */
+        .p-fukuoka { grid-column: 2; grid-row: 7; }
+        .p-saga { grid-column: 1; grid-row: 7; }
+        .p-nagasaki { grid-column: 1; grid-row: 8; }
+        .p-oita { grid-column: 2; grid-row: 8; }
+        .p-kumamoto { grid-column: 1 / 2; grid-row: 9 / 11; }
+        .p-miyazaki { grid-column: 2; grid-row: 9 / 11; }
+        .p-kagoshima { grid-column: 1 / 3; grid-row: 11 / 12; }
+        .p-okinawa { grid-column: 1; grid-row: 13; }
+
+        .status {
+            margin-top: 20px;
+            padding: 10px 20px;
+            border-radius: 5px;
+            background: #f0f0f0;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="map-grid">
+        <div class="pref-item hokkaido p-hokkaido"><input type="radio" name="pref" id="p1" value="北海道"><label for="p1">北海道</label></div>
+        
+        <div class="pref-item tohoku p-aomori"><input type="radio" name="pref" id="p2" value="青森"><label for="p2">青森</label></div>
+        <div class="pref-item tohoku p-akita"><input type="radio" name="pref" id="p3" value="秋田"><label for="p3">秋田</label></div>
+        <div class="pref-item tohoku p-iwate"><input type="radio" name="pref" id="p4" value="岩手"><label for="p4">岩手</label></div>
+        <div class="pref-item tohoku p-yamagata"><input type="radio" name="pref" id="p5" value="山形"><label for="p5">山形</label></div>
+        <div class="pref-item tohoku p-miyagi"><input type="radio" name="pref" id="p6" value="宮城"><label for="p6">宮城</label></div>
+        <div class="pref-item tohoku p-fukushima"><input type="radio" name="pref" id="p7" value="福島"><label for="p7">福島</label></div>
+
+        <div class="pref-item hokuriku p-ishikawa"><input type="radio" name="pref" id="p17" value="石川"><label for="p17">石川</label></div>
+        <div class="pref-item hokuriku p-toyama"><input type="radio" name="pref" id="p16" value="富山"><label for="p16">富山</label></div>
+        <div class="pref-item hokuriku p-niigata"><input type="radio" name="pref" id="p15" value="新潟"><label for="p15">新潟</label></div>
+        <div class="pref-item hokuriku p-fukui"><input type="radio" name="pref" id="p18" value="福井"><label for="p18">福井</label></div>
+        <div class="pref-item chubu p-gifu"><input type="radio" name="pref" id="p21" value="岐阜"><label for="p21">岐阜</label></div>
+        <div class="pref-item chubu p-nagano"><input type="radio" name="pref" id="p20" value="長野"><label for="p20">長野</label></div>
+        <div class="pref-item chubu p-aichi"><input type="radio" name="pref" id="p23" value="愛知"><label for="p23">愛知</label></div>
+        <div class="pref-item chubu p-yamanashi"><input type="radio" name="pref" id="p19" value="山梨"><label for="p19">山梨</label></div>
+        <div class="pref-item chubu p-shizuoka"><input type="radio" name="pref" id="p22" value="静岡"><label for="p22">静岡</label></div>
+
+        <div class="pref-item kanto p-gunma"><input type="radio" name="pref" id="p10" value="群馬"><label for="p10">群馬</label></div>
+        <div class="pref-item kanto p-tochigi"><input type="radio" name="pref" id="p9" value="栃木"><label for="p9">栃木</label></div>
+        <div class="pref-item kanto p-saitama"><input type="radio" name="pref" id="p11" value="埼玉"><label for="p11">埼玉</label></div>
+        <div class="pref-item kanto p-ibaraki"><input type="radio" name="pref" id="p8" value="茨城"><label for="p8">茨城</label></div>
+        <div class="pref-item kanto p-tokyo"><input type="radio" name="pref" id="p13" value="東京"><label for="p13">東京</label></div>
+        <div class="pref-item kanto p-chiba"><input type="radio" name="pref" id="p12" value="千葉"><label for="p12">千葉</label></div>
+        <div class="pref-item kanto p-kanagawa"><input type="radio" name="pref" id="p14" value="神奈川"><label for="p14">神奈川</label></div>
+
+        <div class="pref-item kansai p-shiga"><input type="radio" name="pref" id="p25" value="滋賀"><label for="p25">滋賀</label></div>
+        <div class="pref-item kansai p-kyoto"><input type="radio" name="pref" id="p26" value="京都"><label for="p26">京都</label></div>
+        <div class="pref-item kansai p-hyogo"><input type="radio" name="pref" id="p28" value="兵庫"><label for="p28">兵庫</label></div>
+        <div class="pref-item kansai p-mie"><input type="radio" name="pref" id="p24" value="三重"><label for="p24">三重</label></div>
+        <div class="pref-item kansai p-nara"><input type="radio" name="pref" id="p29" value="奈良"><label for="p29">奈良</label></div>
+        <div class="pref-item kansai p-osaka"><input type="radio" name="pref" id="p27" value="大阪"><label for="p27">大阪</label></div>
+        <div class="pref-item kansai p-wakayama"><input type="radio" name="pref" id="p30" value="和歌山"><label for="p30">和歌山</label></div>
+
+        <div class="pref-item chugoku p-tottori"><input type="radio" name="pref" id="p31" value="鳥取"><label for="p31">鳥取</label></div>
+        <div class="pref-item chugoku p-shimane"><input type="radio" name="pref" id="p32" value="島根"><label for="p32">島根</label></div>
+        <div class="pref-item chugoku p-okayama"><input type="radio" name="pref" id="p33" value="岡山"><label for="p33">岡山</label></div>
+        <div class="pref-item chugoku p-hiroshima"><input type="radio" name="pref" id="p34" value="広島"><label for="p34">広島</label></div>
+        <div class="pref-item chugoku p-yamaguchi"><input type="radio" name="pref" id="p35" value="山口"><label for="p35">山口</label></div>
+
+        <div class="pref-item shikoku p-kagawa"><input type="radio" name="pref" id="p37" value="香川"><label for="p37">香川</label></div>
+        <div class="pref-item shikoku p-ehime"><input type="radio" name="pref" id="p38" value="愛媛"><label for="p38">愛媛</label></div>
+        <div class="pref-item shikoku p-tokushima"><input type="radio" name="pref" id="p36" value="徳島"><label for="p36">徳島</label></div>
+        <div class="pref-item shikoku p-kochi"><input type="radio" name="pref" id="p39" value="高知"><label for="p39">高知</label></div>
+
+        <div class="pref-item kyushu p-fukuoka"><input type="radio" name="pref" id="p40" value="福岡"><label for="p40">福岡</label></div>
+        <div class="pref-item kyushu p-saga"><input type="radio" name="pref" id="p41" value="佐賀"><label for="p41">佐賀</label></div>
+        <div class="pref-item kyushu p-nagasaki"><input type="radio" name="pref" id="p42" value="長崎"><label for="p42">長崎</label></div>
+        <div class="pref-item kyushu p-oita"><input type="radio" name="pref" id="p44" value="大分"><label for="p44">大分</label></div>
+        <div class="pref-item kyushu p-kumamoto"><input type="radio" name="pref" id="p43" value="熊本"><label for="p43">熊本</label></div>
+        <div class="pref-item kyushu p-miyazaki"><input type="radio" name="pref" id="p45" value="宮崎"><label for="p45">宮崎</label></div>
+        <div class="pref-item kyushu p-kagoshima"><input type="radio" name="pref" id="p46" value="鹿児島"><label for="p46">鹿児島</label></div>
+        <div class="pref-item kyushu p-okinawa"><input type="radio" name="pref" id="p47" value="沖縄"><label for="p47">沖縄</label></div>
+    </div>
+
+    <div class="status">
+        選択された都道府県: <span id="selected-name">未選択</span>
+    </div>
+
+    <script>
+        const display = document.getElementById('selected-name');
+        document.querySelectorAll('input[name="pref"]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                display.innerText = e.target.value;
+            });
+        });
+    </script>
+
+</body>
+</html>

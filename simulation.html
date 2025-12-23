@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="./css/prefecture.css" rel="stylesheet">
+    <style>
+        :root {
+            /* 地方別カラー設定（画像に基づいた配色） */
+            --color-hokkaido: #a55a91;
+            --color-tohoku: #7277b5;
+            --color-kanto: #66ccdd;
+            --color-chubu: #4db591;
+            --color-hokuriku: #82b1dd;
+            --color-kansai: #b5cc27;
+            --color-chugoku: #e59f5c;
+            --color-shikoku: #d8c42d;
+            --color-kyushu: #d6547a;
+            --border-color: #ffffff;
+        }
+
+        body {
+            font-family: "Hiragino Sans", "Meiryo", sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #fff;
+            padding: 20px;
+        }
+
+        /* マップ全体のコンテナ */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr); /* 12列 */
+            grid-auto-rows: minmax(45px, auto);
+            gap: 2px;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        /* ラジオボタン隠し */
+        .pref-item input {
+            display: none;
+        }
+
+        /* タイルの基本スタイル */
+        .pref-item label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 45px;
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            text-align: center;
+            user-select: none;
+        }
+
+        .pref-item label:hover {
+            opacity: 0.8;
+        }
+
+        /* 選択時の挙動 */
+        .pref-item input:checked + label {
+            transform: scale(0.92);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
+            filter: brightness(0.8);
+        }
+
+        /* 地方別色分け */
+        .hokkaido label { background-color: var(--color-hokkaido); }
+        .tohoku label { background-color: var(--color-tohoku); }
+        .kanto label { background-color: var(--color-kanto); }
+        .chubu label { background-color: var(--color-chubu); }
+        .hokuriku label { background-color: var(--color-hokuriku); }
+        .kansai label { background-color: var(--color-kansai); }
+        .chugoku label { background-color: var(--color-chugoku); }
+        .shikoku label { background-color: var(--color-shikoku); }
+        .kyushu label { background-color: var(--color-kyushu); }
+
+        /* --- 画像に基づくグリッド配置の定義 --- */
+        .p-hokkaido { grid-column: 11;grid-row: 0;grid-area: 1 / 11 / 3 / 13;} /* 北海道は2x2サイズ */
+
+                      /* 東北 */
+        .p-aomori { grid-column: 11 / 13; grid-row: 3; }
+        .p-akita { grid-column: 11; grid-row: 4; }
+        .p-iwate { grid-column: 12; grid-row: 4; }
+        .p-yamagata { grid-column: 11; grid-row: 5; }
+        .p-miyagi { grid-column: 12; grid-row: 5; }
+        .p-fukushima { grid-column: 11 / 13; grid-row: 6; }
+
+        /* 北陸・中部 */
+        .p-niigata { grid-column: 10; grid-row: 5; }
+        .p-toyama { grid-column: 9; grid-row: 5; }
+        .p-ishikawa { grid-column: 8; grid-row: 5; }
+        .p-fukui { grid-column: 8; grid-row: 6; }
+        .p-nagano { grid-column: 10; grid-row: 6 / 8; }
+        .p-gifu { grid-column: 9; grid-row: 6 / 8; }
+        .p-yamanashi { grid-column: 10; grid-row: 8; }
+        .p-shizuoka { grid-column: 10; grid-row: 9; }
+        .p-aichi { grid-column: 9; grid-row: 8; }
+
+        /* 関東 */
+        .p-gunma { grid-column: 11; grid-row: 7; }
+        .p-tochigi { grid-column: 12; grid-row: 7; }
+        .p-saitama { grid-column: 11; grid-row: 8; }
+        .p-ibaraki { grid-column: 12; grid-row: 8; }
+        .p-tokyo { grid-column: 11; grid-row: 9; }
+        .p-chiba { grid-column: 12; grid-row: 9 / 11; }
+        .p-kanagawa { grid-column: 11; grid-row: 10; }
+
+        /* 関西 */
+        .p-shiga { grid-column: 8; grid-row: 7; }
+        .p-kyoto { grid-column: 7; grid-row: 7; }
+        .p-hyogo { grid-column: 6; grid-row: 7; }
+        .p-mie { grid-column: 8; grid-row: 8; }
+        .p-nara { grid-column: 7; grid-row: 8; }
+        .p-osaka { grid-column: 6; grid-row: 8; }
+        .p-wakayama { grid-column: 6 / 8; grid-row: 9; }
+
+        /* 中国・四国 */
+        .p-tottori { grid-column: 5; grid-row: 7; }
+        .p-shimane { grid-column: 4; grid-row: 7; }
+        .p-okayama { grid-column: 5; grid-row: 8; }
+        .p-hiroshima { grid-column: 4; grid-row: 8; }
+        .p-yamaguchi { grid-column: 3; grid-row: 7 / 9; }
+        .p-kagawa { grid-column: 5; grid-row: 10; }
+        .p-ehime { grid-column: 4; grid-row: 10; }
+        .p-tokushima { grid-column: 5; grid-row: 11; }
+        .p-kochi { grid-column: 4; grid-row: 11; }
+
+        /* 九州・沖縄 */
+        .p-fukuoka { grid-column: 2; grid-row: 7; }
+        .p-saga { grid-column: 1; grid-row: 7; }
+        .p-nagasaki { grid-column: 1; grid-row: 8; }
+        .p-oita { grid-column: 2; grid-row: 8; }
+        .p-kumamoto { grid-column: 1 / 2; grid-row: 9 / 11; }
+        .p-miyazaki { grid-column: 2; grid-row: 9 / 11; }
+        .p-kagoshima { grid-column: 1 / 3; grid-row: 11 / 12; }
+        .p-okinawa { grid-column: 1; grid-row: 13; }
+
+        .status {
+            margin-top: 20px;
+            padding: 10px 20px;
+            border-radius: 5px;
+            background: #f0f0f0;
+            font-size: 18px;
+        }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V2H電気料金シミュレーション (グラフ付)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --success: #198754;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --bg-body: #f0f2f5;
+        }
+
+        body { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg-body); color: var(--dark); margin: 0; padding: 20px; line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        h2 { border-left: 5px solid var(--primary); padding-left: 10px; margin-top: 0; }
+
+        /* Card Layout */
+        .card { background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        
+        /* Grid System for Inputs */
+        .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #555; }
+        select, input[type="number"] { width: 100%; padding: 12px; border: 1px solid #ced4da; border-radius: 6px; font-size: 1rem; box-sizing: border-box; transition: border-color 0.2s; }
+        select:focus, input:focus { border-color: var(--primary); outline: none; }
+
+        /* Button Groups */
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-option { 
+            flex: 1; min-width: 80px; padding: 10px; 
+            border: 1px solid var(--primary); background: #fff; color: var(--primary); 
+            cursor: pointer; border-radius: 6px; font-weight: 600; transition: all 0.2s; 
+        }
+        .btn-option:hover { background: #e7f1ff; }
+        .btn-option.active { background: var(--primary); color: #fff; box-shadow: 0 2px 4px rgba(0,123,255,0.3); }
+
+        /* Main Action Button */
+        .btn-calc { 
+            width: 100%; padding: 16px; 
+            background: linear-gradient(135deg, #198754, #20c997); 
+            color: white; border: none; font-size: 1.25rem; font-weight: bold; 
+            border-radius: 8px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            transition: transform 0.1s, box-shadow 0.1s;
+            margin-top: 20px;
+        }
+        .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+        .btn-calc:active { transform: translateY(0); }
+
+        /* Summary Dashboard */
+        .summary-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .summary-item { background: #f8f9fa; padding: 20px; border-radius: 10px; text-align: center; border: 1px solid #eee; }
+        .summary-label { font-size: 0.9rem; color: #666; margin-bottom: 5px; }
+        .summary-val { font-size: 1.8rem; font-weight: 800; color: var(--dark); }
+        .val-profit { color: var(--success); }
+        .val-cost { color: var(--danger); }
+
+        /* Graph Area */
+        .chart-container { position: relative; height: 350px; width: 100%; margin-bottom: 40px; }
+
+        /* Table Styling */
+        .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 12px 15px; text-align: center; border-bottom: 1px solid #eee; white-space: nowrap; }
+        th { background: #f1f3f5; font-weight: 700; color: #495057; position: sticky; top: 0; }
+        tr:last-child td { border-bottom: none; }
+        
+        /* Status Colors */
+        .status-charge { color: #d63384; font-weight: bold; }
+        .status-discharge { color: #0dcaf0; font-weight: bold; }
+        .status-outing { color: #ffc107; font-weight: bold; }
+        .status-standby { color: #adb5bd; }
+
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1>V2Hシミュレーター</h1>
+        <div class="map-grid">
+        <div class="pref-item hokkaido p-hokkaido"><input type="radio" name="pref" id="p1" value="北海道"><label for="p1">北海道</label></div>
+        
+        <div class="pref-item tohoku p-aomori"><input type="radio" name="pref" id="p2" value="青森"><label for="p2">青森</label></div>
+        <div class="pref-item tohoku p-akita"><input type="radio" name="pref" id="p3" value="秋田"><label for="p3">秋田</label></div>
+        <div class="pref-item tohoku p-iwate"><input type="radio" name="pref" id="p4" value="岩手"><label for="p4">岩手</label></div>
+        <div class="pref-item tohoku p-yamagata"><input type="radio" name="pref" id="p5" value="山形"><label for="p5">山形</label></div>
+        <div class="pref-item tohoku p-miyagi"><input type="radio" name="pref" id="p6" value="宮城"><label for="p6">宮城</label></div>
+        <div class="pref-item tohoku p-fukushima"><input type="radio" name="pref" id="p7" value="福島"><label for="p7">福島</label></div>
+
+        <div class="pref-item hokuriku p-ishikawa"><input type="radio" name="pref" id="p17" value="石川"><label for="p17">石川</label></div>
+        <div class="pref-item hokuriku p-toyama"><input type="radio" name="pref" id="p16" value="富山"><label for="p16">富山</label></div>
+        <div class="pref-item hokuriku p-niigata"><input type="radio" name="pref" id="p15" value="新潟"><label for="p15">新潟</label></div>
+        <div class="pref-item hokuriku p-fukui"><input type="radio" name="pref" id="p18" value="福井"><label for="p18">福井</label></div>
+        <div class="pref-item chubu p-gifu"><input type="radio" name="pref" id="p21" value="岐阜"><label for="p21">岐阜</label></div>
+        <div class="pref-item chubu p-nagano"><input type="radio" name="pref" id="p20" value="長野"><label for="p20">長野</label></div>
+        <div class="pref-item chubu p-aichi"><input type="radio" name="pref" id="p23" value="愛知"><label for="p23">愛知</label></div>
+        <div class="pref-item chubu p-yamanashi"><input type="radio" name="pref" id="p19" value="山梨"><label for="p19">山梨</label></div>
+        <div class="pref-item chubu p-shizuoka"><input type="radio" name="pref" id="p22" value="静岡"><label for="p22">静岡</label></div>
+
+        <div class="pref-item kanto p-gunma"><input type="radio" name="pref" id="p10" value="群馬"><label for="p10">群馬</label></div>
+        <div class="pref-item kanto p-tochigi"><input type="radio" name="pref" id="p9" value="栃木"><label for="p9">栃木</label></div>
+        <div class="pref-item kanto p-saitama"><input type="radio" name="pref" id="p11" value="埼玉"><label for="p11">埼玉</label></div>
+        <div class="pref-item kanto p-ibaraki"><input type="radio" name="pref" id="p8" value="茨城"><label for="p8">茨城</label></div>
+        <div class="pref-item kanto p-tokyo"><input type="radio" name="pref" id="p13" value="東京"><label for="p13">東京</label></div>
+        <div class="pref-item kanto p-chiba"><input type="radio" name="pref" id="p12" value="千葉"><label for="p12">千葉</label></div>
+        <div class="pref-item kanto p-kanagawa"><input type="radio" name="pref" id="p14" value="神奈川"><label for="p14">神奈川</label></div>
+
+        <div class="pref-item kansai p-shiga"><input type="radio" name="pref" id="p25" value="滋賀"><label for="p25">滋賀</label></div>
+        <div class="pref-item kansai p-kyoto"><input type="radio" name="pref" id="p26" value="京都"><label for="p26">京都</label></div>
+        <div class="pref-item kansai p-hyogo"><input type="radio" name="pref" id="p28" value="兵庫"><label for="p28">兵庫</label></div>
+        <div class="pref-item kansai p-mie"><input type="radio" name="pref" id="p24" value="三重"><label for="p24">三重</label></div>
+        <div class="pref-item kansai p-nara"><input type="radio" name="pref" id="p29" value="奈良"><label for="p29">奈良</label></div>
+        <div class="pref-item kansai p-osaka"><input type="radio" name="pref" id="p27" value="大阪"><label for="p27">大阪</label></div>
+        <div class="pref-item kansai p-wakayama"><input type="radio" name="pref" id="p30" value="和歌山"><label for="p30">和歌山</label></div>
+
+        <div class="pref-item chugoku p-tottori"><input type="radio" name="pref" id="p31" value="鳥取"><label for="p31">鳥取</label></div>
+        <div class="pref-item chugoku p-shimane"><input type="radio" name="pref" id="p32" value="島根"><label for="p32">島根</label></div>
+        <div class="pref-item chugoku p-okayama"><input type="radio" name="pref" id="p33" value="岡山"><label for="p33">岡山</label></div>
+        <div class="pref-item chugoku p-hiroshima"><input type="radio" name="pref" id="p34" value="広島"><label for="p34">広島</label></div>
+        <div class="pref-item chugoku p-yamaguchi"><input type="radio" name="pref" id="p35" value="山口"><label for="p35">山口</label></div>
+
+        <div class="pref-item shikoku p-kagawa"><input type="radio" name="pref" id="p37" value="香川"><label for="p37">香川</label></div>
+        <div class="pref-item shikoku p-ehime"><input type="radio" name="pref" id="p38" value="愛媛"><label for="p38">愛媛</label></div>
+        <div class="pref-item shikoku p-tokushima"><input type="radio" name="pref" id="p36" value="徳島"><label for="p36">徳島</label></div>
+        <div class="pref-item shikoku p-kochi"><input type="radio" name="pref" id="p39" value="高知"><label for="p39">高知</label></div>
+
+        <div class="pref-item kyushu p-fukuoka"><input type="radio" name="pref" id="p40" value="福岡"><label for="p40">福岡</label></div>
+        <div class="pref-item kyushu p-saga"><input type="radio" name="pref" id="p41" value="佐賀"><label for="p41">佐賀</label></div>
+        <div class="pref-item kyushu p-nagasaki"><input type="radio" name="pref" id="p42" value="長崎"><label for="p42">長崎</label></div>
+        <div class="pref-item kyushu p-oita"><input type="radio" name="pref" id="p44" value="大分"><label for="p44">大分</label></div>
+        <div class="pref-item kyushu p-kumamoto"><input type="radio" name="pref" id="p43" value="熊本"><label for="p43">熊本</label></div>
+        <div class="pref-item kyushu p-miyazaki"><input type="radio" name="pref" id="p45" value="宮崎"><label for="p45">宮崎</label></div>
+        <div class="pref-item kyushu p-kagoshima"><input type="radio" name="pref" id="p46" value="鹿児島"><label for="p46">鹿児島</label></div>
+        <div class="pref-item kyushu p-okinawa"><input type="radio" name="pref" id="p47" value="沖縄"><label for="p47">沖縄</label></div>
+        
+    </div>
+    選択された都道府県: <span id="selected-name">未選択</span>
+    <div class="status">
+        <script>
+            const display = document.getElementById('selected-name');
+                document.querySelectorAll('input[name="pref"]').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    display.innerText = e.target.value;
+                });
+            });
+        </script>
+        <h2>設定入力</h2>
+        <div class="input-grid">
+            <div class="form-group">
+                <label>お住まいの地域（電力エリア）</label>
+                <select id="prefecture">
+                    <option value="tokyo">東京都 (東京電力エリア)</option>
+                    <option value="osaka">大阪府 (関西電力エリア)</option>
+                    <option value="aichi">愛知県 (中部電力エリア)</option>
+                    <option value="hokkaido">北海道 (北海道電力エリア)</option>
+                    <option value="fukuoka">福岡県 (九州電力エリア)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>接続車種 (EV/PHEV)</label>
+                <select id="car-model">
+                    <option value="40,6.0">日産 リーフ (40kWh) - 6.0km/kWh</option>
+                    <option value="62,5.5">日産 リーフe+ (62kWh) - 5.5km/kWh</option>
+                    <option value="20,8.0">日産 サクラ (20kWh) - 8.0km/kWh</option>
+                    <option value="13.5,7.0">三菱 アウトランダーPHEV (13.5kWh)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>太陽光発電出力 [kW]</label>
+            <div class="btn-group" id="pv-buttons">
+                <button type="button" class="btn-option" onclick="setPv(2)">2 kW</button>
+                <button type="button" class="btn-option" onclick="setPv(3)">3 kW</button>
+                <button type="button" class="btn-option active" onclick="setPv(4)">4 kW</button>
+                <button type="button" class="btn-option" onclick="setPv(5)">5 kW</button>
+                <button type="button" class="btn-option" onclick="setPv(6)">6 kW</button>
+                <input type="number" id="pv-custom" placeholder="任意(kW)" style="width:100px; padding:5px; margin-left:5px;" oninput="clearPvButtons()">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>ライフスタイル・EV運行スケジュール</label>
+            <div class="btn-group" id="lifestyle-buttons" style="flex-direction: column; gap: 10px;">
+                <button type="button" class="btn-option active" onclick="setLifestyle(1)" style="text-align:left; padding:15px;">
+                    <strong>パターン1: パート勤務</strong><br>
+                    <span style="font-size:0.85em; opacity:0.8;">[充電] 0-4時 | [放電] 4-13時 | [外出] 13-16時 | [放電] 16-24時</span>
+                </button>
+                <button type="button" class="btn-option" onclick="setLifestyle(2)" style="text-align:left; padding:15px;">
+                    <strong>パターン2: フルタイム勤務</strong><br>
+                    <span style="font-size:0.85em; opacity:0.8;">[充電] 0-4時 | [放電] 4-7時 | [外出] 7-18時 | [放電] 18-24時</span>
+                </button>
+                <button type="button" class="btn-option" onclick="setLifestyle(3)" style="text-align:left; padding:15px;">
+                    <strong>パターン3: 短時間パート</strong><br>
+                    <span style="font-size:0.85em; opacity:0.8;">[充電] 0-4時 | [放電] 4-10時 | [外出] 10-16時 | [放電] 16-24時</span>
+                </button>
+            </div>
+        </div>
+
+        <button class="btn-calc" onclick="runSimulation()">シミュレーション実行</button>
+    </div>
+
+    <div id="result-area" style="display:none;">
+        
+        <div class="card">
+            <h2>試算結果 (1日あたり)</h2>
+            <div class="summary-box">
+                <div class="summary-item">
+                    <div class="summary-label">買電支払い</div>
+                    <div class="summary-val val-cost" id="res-buy-cost">0 円</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">売電収入</div>
+                    <div class="summary-val val-profit" id="res-sell-income">0 円</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">トータル収支</div>
+                    <div class="summary-val" id="res-total">0 円</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">最終バッテリー残量</div>
+                    <div class="summary-val" id="res-soh">0 kWh</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>電力需給チャート</h2>
+            <div class="chart-container">
+                <canvas id="energyChart"></canvas>
+            </div>
+            <h2>バッテリー残量 (SOH) 推移</h2>
+            <div class="chart-container" style="height: 250px;">
+                <canvas id="sohChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>時間別詳細データ</h2>
+            <div class="table-wrapper">
+                <table id="detail-table">
+                    <thead>
+                        <tr>
+                            <th>時間</th>
+                            <th>モード</th>
+                            <th>発電<br>(kWh)</th>
+                            <th>消費<br>(kWh)</th>
+                            <th>SOH<br>(kWh)</th>
+                            <th>買電<br>(kWh)</th>
+                            <th>売電<br>(kWh)</th>
+                            <th>V2H<br>充放電</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    /* =========================================
+       1. データベース & 設定定数
+       ========================================= */
+    const DB = {
+        prefectures: {
+            tokyo:    { unitPrice: 30, sellPrice: 16, fuelAdj: 2.0, reTax: 3.5, sunFactor: 1.0, loadPattern: [1,1,1,1,1,2,5,8,4,3,3,3,3,3,4,6,8,9,8,7,5,4,2,1] },
+            osaka:    { unitPrice: 28, sellPrice: 16, fuelAdj: 1.5, reTax: 3.5, sunFactor: 1.1, loadPattern: [1,1,1,1,1,2,5,7,4,3,4,4,4,3,4,6,9,9,8,7,5,4,2,1] },
+            aichi:    { unitPrice: 29, sellPrice: 16, fuelAdj: 1.8, reTax: 3.5, sunFactor: 1.2, loadPattern: [1,1,1,1,1,2,6,8,5,3,3,3,3,3,4,6,8,9,8,7,5,4,2,1] },
+            hokkaido: { unitPrice: 34, sellPrice: 16, fuelAdj: 2.5, reTax: 3.5, sunFactor: 0.9, loadPattern: [2,2,2,2,2,3,6,8,5,4,4,4,4,4,5,7,9,9,8,7,6,5,3,2] },
+            fukuoka:  { unitPrice: 27, sellPrice: 16, fuelAdj: 1.2, reTax: 3.5, sunFactor: 1.1, loadPattern: [1,1,1,1,1,2,5,7,4,3,3,3,3,3,4,6,8,9,8,7,5,4,2,1] }
+        }
+    };
+
+    const CONST = {
+        V2H_STANDBY_POWER: 0.05, CHARGING_EFF: 0.9, DISCHARGE_EFF: 0.9,
+        INTERNAL_LOSS: 0.1, LOW_LOAD_CUT: 0.3, REVERSE_BLOCK: 0.05,
+        SOH_MIN: 10, SOH_MAX_GREEN: 90, SOH_TARGET_GRID: 80, GRID_CHARGE_POWER: 6.0
+    };
+
+    /* =========================================
+       2. 入力状態管理
+       ========================================= */
+    let selectedPv = 4;
+    let selectedLifestyle = 1;
+
+    // UI初期化
+    window.onload = function() {
+        setPv(4);
+        setLifestyle(1);
+    };
+
+    function setPv(val) {
+        selectedPv = val;
+        document.getElementById('pv-custom').value = '';
+        updateBtnState('pv-buttons', val);
+    }
+    function clearPvButtons() {
+        selectedPv = parseFloat(document.getElementById('pv-custom').value) || 0;
+        const buttons = document.querySelectorAll('#pv-buttons .btn-option');
+        buttons.forEach(btn => btn.classList.remove('active'));
+    }
+    function setLifestyle(val) {
+        selectedLifestyle = val;
+        updateBtnState('lifestyle-buttons', val);
+    }
+    function updateBtnState(groupId, val) {
+        const buttons = document.querySelectorAll(`#${groupId} .btn-option`);
+        buttons.forEach((btn, index) => {
+            if (groupId === 'lifestyle-buttons') {
+                if ((index + 1) === val) btn.classList.add('active');
+                else btn.classList.remove('active');
+            } else {
+                if(btn.innerText.includes(val + ' kW')) btn.classList.add('active');
+                else btn.classList.remove('active');
+            }
+        });
+    }
+
+    /* =========================================
+       3. チャート用インスタンス管理
+       ========================================= */
+    let energyChart = null;
+    let sohChart = null;
+
+    /* =========================================
+       4. メインシミュレーションロジック
+       ========================================= */
+    function runSimulation() {
+        // --- 1. 入力値取得 ---
+        const prefKey = document.getElementById('prefecture').value;
+        const prefData = DB.prefectures[prefKey];
+        const carVal = document.getElementById('car-model').value.split(',');
+        const carCapacity = parseFloat(carVal[0]);
+        const carEff = parseFloat(carVal[1]);
+
+        const unitPrice = prefData.unitPrice;
+        const sellPrice = prefData.sellPrice;
+        const fuelRe = prefData.fuelAdj + prefData.reTax;
+        const totalBuyPrice = unitPrice + fuelRe;
+
+        // --- 2. スケジュール生成 ---
+        // 1:Charge, 2:Discharge, 3:Outing
+        let schedule = new Array(24).fill(2);
+        let driveDist = 10;
+        
+        if(selectedLifestyle === 1) {
+            for(let i=0; i<4; i++) schedule[i] = 1;
+            for(let i=13; i<16; i++) schedule[i] = 3;
+        } else if(selectedLifestyle === 2) {
+            for(let i=0; i<4; i++) schedule[i] = 1;
+            for(let i=7; i<18; i++) schedule[i] = 3;
+        } else {
+            for(let i=0; i<4; i++) schedule[i] = 1;
+            for(let i=10; i<16; i++) schedule[i] = 3;
+        }
+
+        let v = carCapacity * 0.5; // 初期SOH
+        let movedOutFlag = false;
+
+        let totalBuyCost = 0;
+        let totalSellIncome = 0;
+
+        // 結果保存用配列（グラフ・テーブル用）
+        const results = {
+            hours: [],
+            solar: [],
+            load: [],
+            soh: [],
+            buy: [],
+            sell: [],
+            v2h: [],
+            modes: []
+        };
+
+        const tbody = document.querySelector('#detail-table tbody');
+        tbody.innerHTML = '';
+
+        // --- 3. 24時間ループ計算 ---
+        for (let i = 0; i < 24; i++) {
+            let g = prefData.loadPattern[i] * 0.5; 
+            let h = 0;
+            if (i >= 6 && i <= 18) {
+                h = Math.sin((i - 6) * Math.PI / 12) * selectedPv * prefData.sunFactor * 0.7; 
+            }
+            if (h < 0) h = 0;
+
+            let n = 0, o = 0, p = 0, q = 0, r = 0, s = 0, t = 0, u = 0;
+            const mode = schedule[i];
+            let modeText = "";
+            let statusClass = "";
+
+            // --- V2Hロジック ---
+            switch (mode) {
+                case 1: // 充電
+                    modeText = "充電"; statusClass = "status-charge";
+                    if (h >= g) { p = h - g; } else { s = g - h; }
+                    let targetSOH = carCapacity * (CONST.SOH_TARGET_GRID / 100);
+                    if (v < targetSOH) {
+                        let need = targetSOH - v;
+                        t = CONST.GRID_CHARGE_POWER;
+                        u = t * CONST.CHARGING_EFF - CONST.INTERNAL_LOSS;
+                        if(u < 0) u = 0;
+                        if (u > need) { u = need; t = (u + CONST.INTERNAL_LOSS) / CONST.CHARGING_EFF; }
+                        v += u;
+                    }
+                    totalBuyCost += (s + t) * totalBuyPrice;
+                    totalSellIncome += p * sellPrice;
+                    break;
+
+                case 2: // 放電
+                    modeText = "放電"; statusClass = "status-discharge";
+                    if (h >= g) {
+                        n = h - g; 
+                        let limitSOH = carCapacity * (CONST.SOH_MAX_GREEN / 100);
+                        if (v < limitSOH) {
+                            o = n * CONST.CHARGING_EFF - CONST.INTERNAL_LOSS;
+                            if (v + o <= limitSOH) { v += o; n = 0; } 
+                            else { 
+                                let excess = (v + o) - limitSOH; 
+                                o -= excess; v = limitSOH; p = excess; n = 0; 
+                            }
+                        } else { p = n; }
+                    } else {
+                        if (g < CONST.LOW_LOAD_CUT) { s = g - h; if (s<0) s=0; }
+                        else {
+                            let minSOH = carCapacity * (CONST.SOH_MIN / 100);
+                            if (v > minSOH) {
+                                q = g - h;
+                                r = ((q - CONST.REVERSE_BLOCK) / CONST.DISCHARGE_EFF) + CONST.INTERNAL_LOSS;
+                                if (v - r < minSOH) {
+                                    let availableAC = ((v - minSOH) - CONST.INTERNAL_LOSS) * CONST.DISCHARGE_EFF;
+                                    if(availableAC < 0) availableAC = 0;
+                                    v = minSOH; s = (g - h) - availableAC;
+                                } else { v -= r; s = 0; }
+                            } else { s = g - h; }
+                        }
+                    }
+                    totalBuyCost += (CONST.REVERSE_BLOCK + s) * totalBuyPrice; // 簡略: 常に逆潮流防止分加算
+                    totalSellIncome += p * sellPrice;
+                    break;
+
+                case 3: // 外出
+                    modeText = "外出"; statusClass = "status-outing";
+                    let totalLoad = g + CONST.V2H_STANDBY_POWER;
+                    if (h >= totalLoad) { p = h - totalLoad; } else { s = totalLoad - h; }
+                    
+                    if (!movedOutFlag) {
+                        let moveEnergy = (driveDist * 2) / carEff;
+                        v -= moveEnergy;
+                        if(v < 0) v = 0;
+                        movedOutFlag = true;
+                    }
+                    totalBuyCost += s * totalBuyPrice;
+                    totalSellIncome += p * sellPrice;
+                    break;
+            }
+
+            // --- 配列に保存 ---
+            results.hours.push(i + ":00");
+            results.solar.push(h);
+            results.load.push(g);
+            results.soh.push(v);
+            results.buy.push(s + t + (mode === 2 ? CONST.REVERSE_BLOCK : 0));
+            results.sell.push(p);
+            
+            // V2H充放電値 (表示用)
+            let v2hVal = 0;
+            if(o > 0) v2hVal = o;
+            else if(u > 0) v2hVal = u;
+            else if(r > 0) v2hVal = -r;
+            results.v2h.push(v2hVal);
+
+            // --- テーブル描画 ---
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${i}:00</td>
+                <td class="${statusClass}">${modeText}</td>
+                <td>${h.toFixed(2)}</td>
+                <td>${g.toFixed(2)}</td>
+                <td><strong>${v.toFixed(1)}</strong></td>
+                <td>${results.buy[i].toFixed(2)}</td>
+                <td>${p.toFixed(2)}</td>
+                <td style="color:${v2hVal > 0 ? 'green' : (v2hVal < 0 ? 'blue' : '#ccc')}">
+                    ${v2hVal !== 0 ? (v2hVal>0?'+':'') + v2hVal.toFixed(2) : '-'}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        // --- 4. 結果表示 ---
+        const finalBalance = totalSellIncome - totalBuyCost;
+        document.getElementById('res-buy-cost').innerText = Math.round(totalBuyCost).toLocaleString() + " 円";
+        document.getElementById('res-sell-income').innerText = Math.round(totalSellIncome).toLocaleString() + " 円";
+        
+        const elTotal = document.getElementById('res-total');
+        elTotal.innerText = (finalBalance > 0 ? "+" : "") + Math.round(finalBalance).toLocaleString() + " 円";
+        elTotal.className = "summary-val " + (finalBalance >= 0 ? "val-profit" : "val-cost");
+        
+        document.getElementById('res-soh').innerText = v.toFixed(2) + " kWh";
+        document.getElementById('result-area').style.display = 'block';
+
+        // --- 5. グラフ描画 ---
+        drawCharts(results, carCapacity);
+    }
+
+    /* =========================================
+       5. グラフ描画関数 (Chart.js)
+       ========================================= */
+    function drawCharts(data, maxCapacity) {
+        // --- A. 電力需給チャート ---
+        const ctxEnergy = document.getElementById('energyChart').getContext('2d');
+        if (energyChart) energyChart.destroy(); // 既存破棄
+
+        energyChart = new Chart(ctxEnergy, {
+            type: 'bar',
+            data: {
+                labels: data.hours,
+                datasets: [
+                    {
+                        label: '太陽光発電',
+                        data: data.solar,
+                        type: 'line',
+                        borderColor: '#ffc107', // Warning Yellow
+                        backgroundColor: 'rgba(255, 193, 7, 0.2)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        yAxisID: 'y',
+                        fill: true
+                    },
+                    {
+                        label: '家庭消費',
+                        data: data.load,
+                        type: 'line',
+                        borderColor: '#0d6efd', // Primary Blue
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        yAxisID: 'y',
+                        fill: false
+                    },
+                    {
+                        label: '売電',
+                        data: data.sell,
+                        backgroundColor: '#198754', // Green
+                        stack: 'Grid',
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: '買電',
+                        data: data.buy,
+                        backgroundColor: '#dc3545', // Red
+                        stack: 'Grid',
+                        yAxisID: 'y'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: { title: { display: true, text: '電力量 (kWh)' }, beginAtZero: true }
+                }
+            }
+        });
+
+        // --- B. SOHチャート ---
+        const ctxSoh = document.getElementById('sohChart').getContext('2d');
+        if (sohChart) sohChart.destroy();
+
+        sohChart = new Chart(ctxSoh, {
+            type: 'line',
+            data: {
+                labels: data.hours,
+                datasets: [{
+                    label: 'バッテリー残量 (SOH)',
+                    data: data.soh,
+                    borderColor: '#0dcaf0', // Info Cyan
+                    backgroundColor: 'rgba(13, 202, 240, 0.2)',
+                    borderWidth: 3,
+                    fill: true,
+                    pointRadius: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { 
+                        title: { display: true, text: '蓄電量 (kWh)' }, 
+                        min: 0, 
+                        max: maxCapacity 
+                    }
+                }
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
